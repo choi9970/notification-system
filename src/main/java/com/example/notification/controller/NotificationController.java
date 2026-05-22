@@ -2,6 +2,7 @@ package com.example.notification.controller;
 
 import com.example.notification.dto.CreateNotificationRequest;
 import com.example.notification.dto.CreateNotificationResponse;
+import com.example.notification.dto.ManualRetryResponse;
 import com.example.notification.dto.NotificationStatusResponse;
 import com.example.notification.service.NotificationCommandService;
 import com.example.notification.service.NotificationQueryService;
@@ -41,5 +42,10 @@ public class NotificationController {
     @GetMapping("/{notificationId}/status")
     public NotificationStatusResponse getStatus(@PathVariable Long notificationId) {
         return notificationQueryService.getStatus(notificationId);
+    }
+
+    @PostMapping("/{notificationId}/retry")
+    public ManualRetryResponse retry(@PathVariable Long notificationId) {
+        return notificationCommandService.retryFailedNotification(notificationId);
     }
 }

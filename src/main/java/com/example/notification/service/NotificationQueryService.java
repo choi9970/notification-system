@@ -1,9 +1,16 @@
 package com.example.notification.service;
 
 import com.example.notification.domain.Notification;
+import com.example.notification.domain.NotificationStatus;
+import com.example.notification.dto.NotificationMetricsResponse;
 import com.example.notification.dto.NotificationStatusResponse;
+import com.example.notification.dto.UserNotificationItemResponse;
+import com.example.notification.dto.UserNotificationsResponse;
 import com.example.notification.repository.NotificationRepository;
+import com.example.notification.template.NotificationTemplateRenderer;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -18,6 +25,7 @@ import static org.springframework.http.HttpStatus.NOT_FOUND;
 public class NotificationQueryService {
 
     private final NotificationRepository notificationRepository;
+    private final NotificationTemplateRenderer templateRenderer;
 
     /**
      * 알림 ID로 현재 처리 상태를 조회합니다.
@@ -34,6 +42,69 @@ public class NotificationQueryService {
                 notification.getLastAttemptedAt(),
                 notification.getNextRetryAt(),
                 notification.getErrorMessage()
+        );
+    }
+
+    /**
+     * 사용자의 IN_APP 알림 목록을 조회합니다.
+     */
+    @Transactional(readOnly = true)
+    public UserNotificationsResponse getUserNotifications(
+            String userId,
+            Boolean isRead,
+            NotificationStatus status,
+            int page,
+            int size
+    ) {
+        Page<Notification> notifications = notificationRepository.findUserInAppNotifications(
+                userId,
+                status,
+                isRead,
+                PageRequest.of(page, size)
+        );
+
+        return new UserNotificationsResponse(
+                notifications.stream()
+                        .map(this::toUserNotificationItem)
+                        .toList(),
+                notifications.getNumber(),
+                notifications.getSize(),
+                notifications.getTotalElements()
+        );
+    }
+
+    /**
+     * 전체 알림의 처리 현황을 간단한 숫자로 보여줍니다.
+     */
+    @Transactional(readOnly = true)
+    public NotificationMetricsResponse getMetrics() {
+        long totalCount = notificationRepository.count();
+        long sentCount = notificationRepository.countByStatus(NotificationStatus.SENT);
+        long failedCount = notificationRepository.countByStatus(NotificationStatus.FAILED);
+        long pendingCount = notificationRepository.countByStatus(NotificationStatus.PENDING);
+        long retryWaitCount = notificationRepository.countByStatus(NotificationStatus.RETRY_WAIT);
+        double failedRate = totalCount == 0 ? 0 : (failedCount * 100.0) / totalCount;
+
+        return new NotificationMetricsResponse(
+                totalCount,
+                sentCount,
+                failedCount,
+                pendingCount,
+                retryWaitCount,
+                Math.round(failedRate * 10.0) / 10.0,
+                Math.round(notificationRepository.averageRetryCount() * 10.0) / 10.0
+        );
+    }
+
+    private UserNotificationItemResponse toUserNotificationItem(Notification notification) {
+        return new UserNotificationItemResponse(
+                notification.getId(),
+                notification.getEventType(),
+                notification.getChannel(),
+                notification.getStatus(),
+                templateRenderer.render(notification),
+                notification.isRead(),
+                notification.getCreatedAt()
         );
     }
 }
