@@ -3,6 +3,7 @@ package com.example.notification.repository;
 import com.example.notification.domain.Notification;
 import com.example.notification.domain.NotificationChannel;
 import com.example.notification.domain.NotificationStatus;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -91,4 +92,33 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
                and n.lockUntil < :now
             """)
     int recoverExpiredProcessingLocks(@Param("now") LocalDateTime now);
+
+    /**
+     * 사용자의 인앱 알림 목록을 조회합니다.
+     *
+     * 예시:
+     * isRead=false로 호출하면 아직 읽지 않은 알림만 볼 수 있습니다.
+     */
+    @Query("""
+            select n
+            from Notification n
+            where n.userId = :userId
+              and n.channel = com.example.notification.domain.NotificationChannel.IN_APP
+              and (:status is null or n.status = :status)
+              and (:isRead is null or n.read = :isRead)
+            order by n.createdAt desc
+            """)
+    Page<Notification> findUserInAppNotifications(
+            @Param("userId") String userId,
+            @Param("status") NotificationStatus status,
+            @Param("isRead") Boolean isRead,
+            Pageable pageable
+    );
+
+    long countByStatus(NotificationStatus status);
+
+    long countByStatusIn(Collection<NotificationStatus> statuses);
+
+    @Query("select coalesce(avg(n.retryCount), 0) from Notification n")
+    double averageRetryCount();
 }
