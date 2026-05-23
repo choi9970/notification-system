@@ -103,13 +103,14 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
             select n
             from Notification n
             where n.userId = :userId
-              and n.channel = com.example.notification.domain.NotificationChannel.IN_APP
+              and (:channel is null or n.channel = :channel)
               and (:status is null or n.status = :status)
               and (:isRead is null or n.read = :isRead)
             order by n.createdAt desc
             """)
-    Page<Notification> findUserInAppNotifications(
+    Page<Notification> findUserNotifications(
             @Param("userId") String userId,
+            @Param("channel") NotificationChannel channel,
             @Param("status") NotificationStatus status,
             @Param("isRead") Boolean isRead,
             Pageable pageable

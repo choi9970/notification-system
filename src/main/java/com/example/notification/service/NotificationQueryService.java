@@ -1,6 +1,7 @@
 package com.example.notification.service;
 
 import com.example.notification.domain.Notification;
+import com.example.notification.domain.NotificationChannel;
 import com.example.notification.domain.NotificationStatus;
 import com.example.notification.dto.NotificationMetricsResponse;
 import com.example.notification.dto.NotificationStatusResponse;
@@ -47,18 +48,21 @@ public class NotificationQueryService {
     }
 
     /**
-     * 사용자의 IN_APP 알림 목록을 조회합니다.
+     * 사용자 기준 알림 발송 이력을 조회합니다.
+     * channel을 지정하지 않으면 EMAIL과 IN_APP을 모두 조회합니다.
      */
     @Transactional(readOnly = true)
     public UserNotificationsResponse getUserNotifications(
             String userId,
             Boolean isRead,
+            NotificationChannel channel,
             NotificationStatus status,
             int page,
             int size
     ) {
-        Page<Notification> notifications = notificationRepository.findUserInAppNotifications(
+        Page<Notification> notifications = notificationRepository.findUserNotifications(
                 userId,
+                channel,
                 status,
                 isRead,
                 PageRequest.of(page, size)

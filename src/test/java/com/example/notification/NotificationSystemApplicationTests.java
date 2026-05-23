@@ -197,4 +197,29 @@ class NotificationSystemApplicationTests {
         assertThat(response.items()).hasSize(4);
         assertThat(notificationRepository.count()).isEqualTo(4);
     }
+
+    @Test
+    void 사용자_알림_목록은_EMAIL과_IN_APP을_함께_조회할_수_있다() {
+        commandService.create(new CreateNotificationRequest(
+                "event-user-list-all-channel-1",
+                EventType.COURSE_APPLIED,
+                "user-8",
+                null,
+                List.of(NotificationChannel.EMAIL, NotificationChannel.IN_APP),
+                Map.of("courseTitle", "Spring Boot"),
+                null,
+                ScheduleMode.IMMEDIATE,
+                null,
+                null,
+                null,
+                false
+        ));
+
+        var response = queryService.getUserNotifications("user-8", null, null, null, 0, 20);
+
+        assertThat(response.totalElements()).isEqualTo(2);
+        assertThat(response.content())
+                .extracting("channel")
+                .containsExactlyInAnyOrder(NotificationChannel.EMAIL, NotificationChannel.IN_APP);
+    }
 }
