@@ -575,12 +575,26 @@
                         <input id="listUserId" value="user-ui">
                     </div>
                     <div>
+                        <label for="channelFilter">채널 필터</label>
+                        <select id="channelFilter">
+                            <option value="">전체</option>
+                            <option value="EMAIL">EMAIL</option>
+                            <option value="IN_APP">IN_APP</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row">
+                    <div>
                         <label for="isReadFilter">읽음 필터</label>
                         <select id="isReadFilter">
                             <option value="">전체</option>
                             <option value="false">안읽음</option>
                             <option value="true">읽음</option>
                         </select>
+                    </div>
+                    <div>
+                        <label>목록 설명</label>
+                        <div class="hint">채널 필터를 비우면 EMAIL과 IN_APP 발송 이력을 모두 조회합니다.</div>
                     </div>
                 </div>
                 <div class="actions">
@@ -592,6 +606,7 @@
                         <tr>
                             <th>ID</th>
                             <th>이벤트</th>
+                            <th>채널</th>
                             <th>상태</th>
                             <th>읽음</th>
                             <th>메시지</th>
@@ -599,7 +614,7 @@
                         </tr>
                         </thead>
                         <tbody id="notificationRows">
-                        <tr><td colspan="6">아직 조회한 알림이 없습니다.</td></tr>
+                        <tr><td colspan="7">아직 조회한 알림이 없습니다.</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -754,6 +769,9 @@
     async function getUserNotifications() {
         const userId = $("listUserId").value;
         const query = new URLSearchParams({page: "0", size: "50"});
+        if ($("channelFilter").value !== "") {
+            query.set("channel", $("channelFilter").value);
+        }
         if ($("isReadFilter").value !== "") {
             query.set("isRead", $("isReadFilter").value);
         }
@@ -767,7 +785,7 @@
     function renderRows(items) {
         const rows = $("notificationRows");
         if (!items.length) {
-            rows.innerHTML = '<tr><td colspan="6">조회된 알림이 없습니다.</td></tr>';
+            rows.innerHTML = '<tr><td colspan="7">조회된 알림이 없습니다.</td></tr>';
             return;
         }
 
@@ -775,6 +793,7 @@
             <tr data-id="${item.notificationId}">
                 <td>${item.notificationId}</td>
                 <td>${item.eventType}</td>
+                <td>${item.channel}</td>
                 <td><span class="badge ${String(item.status).toLowerCase()}">${item.status}</span></td>
                 <td>${item.isRead ? "읽음" : "안읽음"}</td>
                 <td>${escapeHtml(item.message)}</td>

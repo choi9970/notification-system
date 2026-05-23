@@ -6,7 +6,7 @@
 
 알림 발송 요청 API는 실제 발송을 직접 수행하지 않고, 요청을 `notification` 테이블에 `PENDING` 상태로 저장한 뒤 즉시 응답합니다. 실제 발송 처리는 Spring Scheduler가 DB를 주기적으로 조회하며 비동기로 수행합니다.
 
-이 프로젝트는 초보 개발자가 흐름을 이해하고 설명할 수 있도록, 복잡한 메시지 브로커나 실제 이메일 서버 없이 구현했습니다.
+복잡한 메시지 브로커나 실제 이메일 서버 없이 구현했습니다.
 
 ## 기술 스택
 
@@ -80,7 +80,9 @@ docker run -p 8080:8080 notification-system
 - 실제 이메일 발송은 하지 않고 `MockNotificationSender`에서 로그 출력으로 대체했습니다.
 - 실제 메시지 브로커는 사용하지 않고 `Spring Scheduler + DB Polling` 방식으로 비동기 처리를 구현했습니다.
 - 동일 이벤트 중복 발송 기준은 `eventId + userId + channel`입니다.
-- 사용자 알림 목록은 `IN_APP` 채널만 조회합니다.
+- 사용자 알림 목록은 수신자 기준 전체 발송 이력으로 해석하여 `EMAIL`, `IN_APP`을 모두 조회할 수 있습니다.
+- `channel=EMAIL` 또는 `channel=IN_APP` 파라미터로 채널별 필터링이 가능합니다.
+- `isRead` 필터는 `IN_APP` 읽음 상태 확인에 주로 사용합니다. `EMAIL`은 기본적으로 읽음 처리 대상이 아닙니다.
 - 인증/인가는 과제 범위에 맞춰 생략했습니다.
 - 별도 회원 테이블은 없습니다. 현재 UI의 userId 목록은 알림을 한 번이라도 받은 userId 기준입니다.
 - 반복 스케줄은 별도 schedule 테이블을 두지 않고, 요청 시점에 앞으로 31일 안의 발송 예정 알림 여러 건으로 펼쳐 저장합니다.
@@ -317,10 +319,10 @@ GET /notifications/{notificationId}/status
 }
 ```
 
-### 사용자 인앱 알림 목록 조회
+### 사용자 알림 목록 조회
 
 ```http
-GET /users/{userId}/notifications?isRead=false&status=SENT&page=0&size=20
+GET /users/{userId}/notifications?channel=IN_APP&isRead=false&status=SENT&page=0&size=20
 ```
 
 페이징 파라미터:
@@ -328,6 +330,7 @@ GET /users/{userId}/notifications?isRead=false&status=SENT&page=0&size=20
 - `page`: 페이지 번호, 0부터 시작
 - `size`: 한 페이지 크기
 - `isRead`: 읽음 여부 필터
+- `channel`: `EMAIL` 또는 `IN_APP`, 생략하면 전체 채널
 - `status`: 알림 상태 필터
 
 ### 인앱 알림 읽음 처리
@@ -540,7 +543,7 @@ update row count가 1인 인스턴스만 실제 발송을 수행합니다.
 | 2채널 등록 | `2채널 즉시 성공` 클릭 | EMAIL, IN_APP 2건 생성 |
 | 중복 방지 | 같은 요청으로 `같은 요청 다시 등록` 클릭 | `duplicated: true`, `createdCount: 0` |
 | 비동기 성공 | 등록 후 `상태 조회` 클릭 | `SENT` |
-| 사용자 목록 | `목록 조회` 클릭 | IN_APP 알림 목록 표시 |
+| 사용자 목록 | `목록 조회` 클릭 | EMAIL과 IN_APP 발송 이력 표시 |
 | 읽음 처리 | 알림 ID 선택 후 `읽음 처리` 클릭 | `isRead: true` |
 | 실패/재시도 | `실패 알림 생성` 후 상태 조회 | `RETRY_WAIT`, `errorMessage` 저장 |
 | 복수 날짜 예약 | `복수 날짜 예약` 클릭 | 날짜별 알림 여러 건 생성 |

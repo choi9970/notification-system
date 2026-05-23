@@ -1,5 +1,6 @@
 package com.example.notification.controller;
 
+import com.example.notification.domain.NotificationChannel;
 import com.example.notification.domain.NotificationStatus;
 import com.example.notification.dto.MarkReadRequest;
 import com.example.notification.dto.MarkReadResponse;
@@ -31,11 +32,12 @@ public class UserNotificationController {
     public UserNotificationsResponse getUserNotifications(
             @PathVariable String userId,
             @RequestParam(required = false) Boolean isRead,
+            @RequestParam(required = false) NotificationChannel channel,
             @RequestParam(required = false) NotificationStatus status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
-        return notificationQueryService.getUserNotifications(userId, isRead, status, page, size);
+        return notificationQueryService.getUserNotifications(userId, isRead, channel, status, page, size);
     }
 
     @PostMapping("/{notificationId}/read")
