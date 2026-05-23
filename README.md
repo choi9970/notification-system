@@ -46,6 +46,8 @@ http://localhost:8080
 ```
 
 브라우저에서 알림 등록, 상태 조회, 사용자 목록, 읽음 처리, 실패 재시도, 운영 지표를 버튼으로 확인할 수 있습니다.
+UI에서는 `EMAIL`, `IN_APP` 채널을 체크박스로 동시에 선택할 수 있고, 월간 달력에서 오늘 이후 날짜를 단일/복수로 선택할 수 있습니다.
+요일 반복, 매일 반복, 주말/공휴일 제외 옵션도 테스트할 수 있습니다.
 
 Docker 실행:
 
@@ -59,8 +61,9 @@ docker run -p 8080:8080 notification-system
 - 실제 이메일 서버는 사용하지 않고 Mock 발송기로 로그만 남깁니다.
 - 메시지 브로커는 설치하지 않고 `Spring Scheduler + DB Polling` 방식으로 구현했습니다.
 - 같은 이벤트의 중복 발송 기준은 `eventId + userId + channel`입니다.
-- 예약 발송은 단일 `scheduledTime`만 구현했습니다.
-- 복수 날짜, 주간 반복 발송은 확장 설계 대상으로 README에 남깁니다.
+- 예약 발송은 단일 `scheduledTime`과 복수 날짜, 요일 반복, 매일 반복을 지원합니다.
+- 반복 발송은 별도 스케줄 테이블을 두지 않고, 앞으로 31일 안의 발송 예정 알림 여러 건으로 펼쳐 저장합니다.
+- 주말/공휴일 제외는 토요일, 일요일과 일부 고정 공휴일만 제외합니다. 음력 공휴일과 대체공휴일은 실제 운영에서는 공휴일 API 연동이 필요합니다.
 - 사용자 알림 목록은 `IN_APP` 채널만 조회합니다.
 
 ## 설계 결정과 이유
@@ -106,11 +109,13 @@ POST /notifications
   "eventId": "event-1001",
   "eventType": "COURSE_APPLIED",
   "userId": "user-1",
-  "channel": "IN_APP",
+  "channels": ["EMAIL", "IN_APP"],
   "payload": {
     "courseTitle": "Spring Boot 입문"
   },
-  "scheduledTime": null
+  "scheduleMode": "MULTI_DATE",
+  "scheduledDates": ["2026-05-23", "2026-05-25"],
+  "sendTime": "09:00"
 }
 ```
 
@@ -120,7 +125,11 @@ POST /notifications
 {
   "notificationId": 1,
   "status": "PENDING",
-  "duplicated": false
+  "duplicated": false,
+  "requestedCount": 4,
+  "createdCount": 4,
+  "duplicatedCount": 0,
+  "items": []
 }
 ```
 
