@@ -1,6 +1,7 @@
 package com.example.notification.controller;
 
 import com.example.notification.dto.NotificationMetricsResponse;
+import com.example.notification.dto.NotificationUsersResponse;
 import com.example.notification.service.NotificationQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,5 +21,10 @@ public class AdminNotificationController {
     @GetMapping("/metrics")
     public NotificationMetricsResponse getMetrics() {
         return notificationQueryService.getMetrics();
+    }
+
+    @GetMapping("/users")
+    public NotificationUsersResponse getUsers() {
+        return notificationQueryService.getUsers();
     }
 }

@@ -203,6 +203,37 @@
             margin: 0;
         }
 
+        .user-box {
+            margin-top: 10px;
+            border: 1px solid #c8d2df;
+            border-radius: 8px;
+            padding: 10px;
+            background: #f8fafc;
+        }
+
+        .user-box-title {
+            margin-bottom: 8px;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .user-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .user-chip {
+            border: 1px solid #c8d2df;
+            border-radius: 999px;
+            padding: 6px 9px;
+            color: #344054;
+            background: #fff;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
         .calendar-head {
             display: flex;
             align-items: center;
@@ -416,6 +447,10 @@
                         </select>
                     </div>
                 </div>
+                <div class="user-box">
+                    <div class="user-box-title">현재 알림 데이터에 있는 userId</div>
+                    <div id="knownUsers" class="user-buttons">아직 등록된 userId가 없습니다. 먼저 알림을 1건 등록하세요.</div>
+                </div>
 
                 <label>channel</label>
                 <div class="check-line">
@@ -502,6 +537,11 @@
                     <li><strong>실패 알림 생성</strong>: payload에 <code>forceFail: true</code>를 넣어 재시도 상태를 확인합니다.</li>
                     <li><strong>전체 새로고침</strong>: 운영 지표와 사용자 알림 목록을 다시 조회합니다.</li>
                 </ul>
+                <div class="notice">
+                    <strong>고객 대상 안내</strong>
+                    빠른 테스트는 위 <code>userId</code> 입력칸의 값을 대상 고객으로 사용합니다.
+                    현재 프로젝트에는 별도 회원 테이블이 없어서, 아래에 표시되는 userId는 알림을 한 번이라도 받은 대상입니다.
+                </div>
             </section>
         </div>
 
@@ -597,6 +637,22 @@
         $("output").textContent = `${title}\n\n${error.message || error}`;
     }
 
+    function createResultTitle(label, data) {
+        if (!data) {
+            return `${label} 결과 없음`;
+        }
+        if (data.createdCount > 0 && data.duplicatedCount > 0) {
+            return `${label} 일부 생성 / 일부 중복`;
+        }
+        if (data.createdCount > 0) {
+            return `${label} 생성 완료`;
+        }
+        if (data.duplicatedCount > 0) {
+            return `${label} 중복 - 기존 알림 반환`;
+        }
+        return `${label} 결과 확인 필요`;
+    }
+
     function checkedValues(name) {
         return [...document.querySelectorAll(`input[name="${name}"]:checked`)].map((input) => input.value);
     }
@@ -679,7 +735,7 @@
         $("notificationId").value = data.notificationId;
         $("listUserId").value = body.userId;
         showOutput("POST /notifications", data);
-        await refreshMetrics();
+        await refreshDashboard();
         return data;
     }
 
@@ -759,6 +815,37 @@
         $("metricFailed").textContent = data.failedCount;
         $("metricRetry").textContent = data.averageRetryCount;
         return data;
+    }
+
+    async function refreshUsers() {
+        const data = await api("/admin/notifications/users");
+        renderKnownUsers(data.userIds || []);
+        return data;
+    }
+
+    async function refreshDashboard() {
+        const metrics = await refreshMetrics();
+        await refreshUsers();
+        return metrics;
+    }
+
+    function renderKnownUsers(userIds) {
+        const box = $("knownUsers");
+        if (!userIds.length) {
+            box.textContent = "아직 등록된 userId가 없습니다. 먼저 알림을 1건 등록하세요.";
+            return;
+        }
+
+        box.innerHTML = userIds.map((userId) => (
+            `<button type="button" class="user-chip" data-user-id="${escapeHtml(userId)}">${escapeHtml(userId)}</button>`
+        )).join("");
+
+        box.querySelectorAll("button[data-user-id]").forEach((button) => {
+            button.addEventListener("click", () => {
+                $("userId").value = button.dataset.userId;
+                $("listUserId").value = button.dataset.userId;
+            });
+        });
     }
 
     function renderCalendar() {
@@ -884,7 +971,7 @@
     $("listBtn").addEventListener("click", () => getUserNotifications().catch((e) => showError("목록 조회 실패", e)));
     $("readBtn").addEventListener("click", () => markRead().catch((e) => showError("읽음 처리 실패", e)));
     $("retryBtn").addEventListener("click", () => retryFailed().catch((e) => showError("수동 재시도 실패", e)));
-    $("metricsBtn").addEventListener("click", () => refreshMetrics().then((data) => showOutput("GET /admin/notifications/metrics", data)).catch((e) => showError("지표 조회 실패", e)));
+    $("metricsBtn").addEventListener("click", () => refreshDashboard().then((data) => showOutput("GET /admin/notifications/metrics", data)).catch((e) => showError("지표 조회 실패", e)));
 
     $("successScenarioBtn").addEventListener("click", async () => {
         try {
@@ -894,7 +981,7 @@
             updateScheduleVisibility();
             setPayload({courseTitle: "Spring Boot 입문", amount: 15000, title: "2채널 성공 테스트"});
             const created = await createNotification();
-            showOutput("2채널 즉시 성공 생성", created);
+            showOutput(createResultTitle("2채널 즉시 성공", created), created);
         } catch (error) {
             showError("2채널 즉시 성공 실패", error);
         }
@@ -910,7 +997,7 @@
             selectDatesFromToday([0, 2, 4]);
             setPayload({courseTitle: "자료구조", title: "복수 날짜 안내"});
             const created = await createNotification();
-            showOutput("복수 날짜 예약 생성", created);
+            showOutput(createResultTitle("복수 날짜 예약", created), created);
         } catch (error) {
             showError("복수 날짜 예약 실패", error);
         }
@@ -926,7 +1013,7 @@
             setWeekdays(["MONDAY", "WEDNESDAY", "FRIDAY"]);
             setPayload({courseTitle: "알고리즘", title: "월수금 안내"});
             const created = await createNotification();
-            showOutput("월/수/금 예약 생성", created);
+            showOutput(createResultTitle("월/수/금 예약", created), created);
         } catch (error) {
             showError("월/수/금 예약 실패", error);
         }
@@ -942,7 +1029,7 @@
             updateScheduleVisibility();
             setPayload({title: "영업일 안내"});
             const created = await createNotification();
-            showOutput("영업일 매일 예약 생성", created);
+            showOutput(createResultTitle("영업일 매일 예약", created), created);
         } catch (error) {
             showError("영업일 매일 예약 실패", error);
         }
@@ -956,7 +1043,7 @@
             updateScheduleVisibility();
             setPayload({courseTitle: "JPA 기본", forceFail: true});
             const created = await createNotification();
-            showOutput("실패 알림 생성", created);
+            showOutput(createResultTitle("실패 알림", created), created);
         } catch (error) {
             showError("실패 알림 생성 실패", error);
         }
@@ -964,7 +1051,7 @@
 
     $("refreshAllBtn").addEventListener("click", async () => {
         try {
-            const metrics = await refreshMetrics();
+            const metrics = await refreshDashboard();
             await getUserNotifications();
             showOutput("전체 새로고침 완료", metrics);
         } catch (error) {
@@ -973,7 +1060,7 @@
     });
 
     updateScheduleVisibility();
-    refreshMetrics().catch(() => {
+    refreshDashboard().catch(() => {
         $("output").textContent = "서버 API를 아직 호출할 수 없습니다. Spring Boot 서버가 실행 중인지 확인해 주세요.";
     });
 </script>
