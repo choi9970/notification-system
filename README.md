@@ -39,6 +39,14 @@ User Name: sa
 Password: 비워둠
 ```
 
+API 테스트 UI:
+
+```text
+http://localhost:8080
+```
+
+브라우저에서 알림 등록, 상태 조회, 사용자 목록, 읽음 처리, 실패 재시도, 운영 지표를 버튼으로 확인할 수 있습니다.
+
 Docker 실행:
 
 ```bash

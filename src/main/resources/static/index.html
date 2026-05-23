@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>알림 발송 시스템 테스트 콘솔</title>
+    <style>
+        :root {
+            --bg: #f5f7fb;
+            --panel: #ffffff;
+            --line: #d9e0ea;
+            --text: #1d2733;
+            --muted: #607086;
+            --blue: #2563eb;
+            --green: #12805c;
+            --red: #c2410c;
+            --yellow: #946200;
+            --ink: #101828;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: Arial, "Malgun Gothic", sans-serif;
+            line-height: 1.5;
+        }
+
+        header {
+            background: #172033;
+            color: white;
+            padding: 22px 28px;
+            border-bottom: 4px solid #f59e0b;
+        }
+
+        header h1 {
+            margin: 0 0 6px;
+            font-size: 24px;
+        }
+
+        header p {
+            margin: 0;
+            color: #d7dee9;
+            font-size: 14px;
+        }
+
+        main {
+            width: min(1280px, 100%);
+            margin: 0 auto;
+            padding: 22px;
+        }
+
+        .status-bar {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .metric {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 14px;
+        }
+
+        .metric strong {
+            display: block;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .metric span {
+            display: block;
+            margin-top: 4px;
+            color: var(--ink);
+            font-size: 22px;
+            font-weight: 800;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(320px, 430px) minmax(0, 1fr);
+            gap: 18px;
+            align-items: start;
+        }
+
+        section {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 18px;
+        }
+
+        section + section {
+            margin-top: 18px;
+        }
+
+        h2 {
+            margin: 0 0 12px;
+            font-size: 18px;
+        }
+
+        .hint {
+            margin: -4px 0 14px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        label {
+            display: block;
+            margin: 12px 0 6px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            border: 1px solid #c8d2df;
+            border-radius: 6px;
+            padding: 10px;
+            color: var(--text);
+            background: #fff;
+            font: inherit;
+        }
+
+        textarea {
+            min-height: 120px;
+            resize: vertical;
+            font-family: Consolas, monospace;
+            font-size: 13px;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 14px;
+        }
+
+        button {
+            border: 0;
+            border-radius: 6px;
+            padding: 10px 12px;
+            color: white;
+            background: var(--blue);
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        button.secondary {
+            background: #475467;
+        }
+
+        button.success {
+            background: var(--green);
+        }
+
+        button.warning {
+            background: var(--yellow);
+        }
+
+        button.danger {
+            background: var(--red);
+        }
+
+        button:disabled {
+            background: #98a2b3;
+            cursor: not-allowed;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 760px;
+        }
+
+        th,
+        td {
+            border-bottom: 1px solid var(--line);
+            padding: 10px;
+            text-align: left;
+            vertical-align: top;
+            font-size: 13px;
+        }
+
+        th {
+            background: #eef2f7;
+            color: #344054;
+            font-size: 12px;
+        }
+
+        tr:last-child td {
+            border-bottom: 0;
+        }
+
+        .badge {
+            display: inline-block;
+            border-radius: 999px;
+            padding: 3px 8px;
+            background: #eef2f7;
+            color: #344054;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .badge.sent {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .badge.failed {
+            background: #ffedd5;
+            color: #9a3412;
+        }
+
+        .badge.pending,
+        .badge.retry_wait {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        pre {
+            min-height: 180px;
+            max-height: 360px;
+            overflow: auto;
+            margin: 0;
+            border-radius: 8px;
+            padding: 14px;
+            background: #111827;
+            color: #e5e7eb;
+            font-size: 13px;
+            white-space: pre-wrap;
+        }
+
+        .quick-tests {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        @media (max-width: 900px) {
+            .layout,
+            .status-bar,
+            .row,
+            .quick-tests {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <h1>알림 발송 시스템 테스트 콘솔</h1>
+    <p>API 등록부터 비동기 발송, 목록 조회, 읽음 처리, 실패 재시도까지 한 화면에서 확인합니다.</p>
+</header>
+
+<main>
+    <div class="status-bar" aria-label="운영 지표">
+        <div class="metric"><strong>전체</strong><span id="metricTotal">0</span></div>
+        <div class="metric"><strong>성공</strong><span id="metricSent">0</span></div>
+        <div class="metric"><strong>실패</strong><span id="metricFailed">0</span></div>
+        <div class="metric"><strong>평균 재시도</strong><span id="metricRetry">0</span></div>
+    </div>
+
+    <div class="layout">
+        <div>
+            <section>
+                <h2>1. 알림 등록</h2>
+                <p class="hint">새 이벤트 ID로 등록하면 PENDING으로 저장되고, 스케줄러가 잠시 뒤 SENT로 바꿉니다.</p>
+
+                <label for="eventId">eventId</label>
+                <input id="eventId" value="event-ui-1">
+
+                <div class="row">
+                    <div>
+                        <label for="userId">userId</label>
+                        <input id="userId" value="user-ui">
+                    </div>
+                    <div>
+                        <label for="channel">channel</label>
+                        <select id="channel">
+                            <option>IN_APP</option>
+                            <option>EMAIL</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div>
+                        <label for="eventType">eventType</label>
+                        <select id="eventType">
+                            <option>COURSE_APPLIED</option>
+                            <option>PAYMENT_CONFIRMED</option>
+                            <option>COURSE_START_D1</option>
+                            <option>CANCELED</option>
+                            <option>AD_ALL</option>
+                            <option>AD_COURSE</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="scheduledTime">scheduledTime</label>
+                        <input id="scheduledTime" type="datetime-local">
+                    </div>
+                </div>
+
+                <label for="payload">payload JSON</label>
+                <textarea id="payload">{
+  "courseTitle": "Spring Boot 입문",
+  "amount": 15000,
+  "title": "새로운 강의 안내"
+}</textarea>
+
+                <div class="actions">
+                    <button id="createBtn">알림 등록</button>
+                    <button id="duplicateBtn" class="secondary">같은 요청 다시 등록</button>
+                    <button id="nextEventBtn" class="success">eventId 증가</button>
+                </div>
+            </section>
+
+            <section>
+                <h2>2. 빠른 테스트</h2>
+                <p class="hint">자주 확인하는 시나리오를 버튼 하나로 실행합니다.</p>
+                <div class="quick-tests">
+                    <button id="successScenarioBtn" class="success">성공 알림 생성</button>
+                    <button id="failScenarioBtn" class="danger">실패 알림 생성</button>
+                    <button id="scheduledScenarioBtn" class="warning">1분 뒤 예약 생성</button>
+                    <button id="refreshAllBtn" class="secondary">전체 새로고침</button>
+                </div>
+            </section>
+        </div>
+
+        <div>
+            <section>
+                <h2>3. 상태 조회와 읽음 처리</h2>
+                <p class="hint">등록 후 받은 notificationId를 사용합니다. 목록에서 선택해도 자동으로 채워집니다.</p>
+                <div class="row">
+                    <div>
+                        <label for="notificationId">notificationId</label>
+                        <input id="notificationId" type="number" min="1">
+                    </div>
+                    <div>
+                        <label for="readSessionId">sessionId</label>
+                        <input id="readSessionId" value="session-ui">
+                    </div>
+                </div>
+                <div class="actions">
+                    <button id="statusBtn">상태 조회</button>
+                    <button id="readBtn" class="success">읽음 처리</button>
+                    <button id="retryBtn" class="warning">FAILED 수동 재시도</button>
+                    <button id="metricsBtn" class="secondary">지표 조회</button>
+                </div>
+            </section>
+
+            <section>
+                <h2>4. 사용자 알림 목록</h2>
+                <p class="hint">IN_APP 채널만 목록에 표시됩니다. 행을 누르면 notificationId가 선택됩니다.</p>
+                <div class="row">
+                    <div>
+                        <label for="listUserId">조회 userId</label>
+                        <input id="listUserId" value="user-ui">
+                    </div>
+                    <div>
+                        <label for="isReadFilter">읽음 필터</label>
+                        <select id="isReadFilter">
+                            <option value="">전체</option>
+                            <option value="false">안읽음</option>
+                            <option value="true">읽음</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="actions">
+                    <button id="listBtn">목록 조회</button>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>이벤트</th>
+                            <th>상태</th>
+                            <th>읽음</th>
+                            <th>메시지</th>
+                            <th>생성시각</th>
+                        </tr>
+                        </thead>
+                        <tbody id="notificationRows">
+                        <tr><td colspan="6">아직 조회한 알림이 없습니다.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section>
+                <h2>5. API 응답</h2>
+                <p class="hint">마지막으로 호출한 API의 응답을 보여줍니다.</p>
+                <pre id="output">여기에 API 응답이 표시됩니다.</pre>
+            </section>
+        </div>
+    </div>
+</main>
+
+<script>
+    const $ = (id) => document.getElementById(id);
+    let eventSequence = 1;
+
+    // 화면에서 바로 이해하기 쉽도록 마지막 API 응답을 JSON으로 보여줍니다.
+    function showOutput(title, data) {
+        $("output").textContent = `${title}\n\n${JSON.stringify(data, null, 2)}`;
+    }
+
+    function showError(title, error) {
+        $("output").textContent = `${title}\n\n${error.message || error}`;
+    }
+
+    function parsePayload() {
+        try {
+            return JSON.parse($("payload").value || "{}");
+        } catch (error) {
+            throw new Error("payload JSON 형식이 올바르지 않습니다.");
+        }
+    }
+
+    function scheduledTimeValue() {
+        return $("scheduledTime").value ? $("scheduledTime").value : null;
+    }
+
+    // 공통 fetch 함수입니다. 실패 응답도 화면에 보기 쉽게 출력하기 위해 body를 먼저 읽습니다.
+    async function api(path, options = {}) {
+        const response = await fetch(path, {
+            headers: {"Content-Type": "application/json", ...(options.headers || {})},
+            ...options
+        });
+        const text = await response.text();
+        const data = text ? JSON.parse(text) : null;
+        if (!response.ok) {
+            throw new Error(`${response.status} ${response.statusText}\n${JSON.stringify(data, null, 2)}`);
+        }
+        return data;
+    }
+
+    async function createNotification() {
+        const body = {
+            eventId: $("eventId").value,
+            eventType: $("eventType").value,
+            userId: $("userId").value,
+            channel: $("channel").value,
+            payload: parsePayload(),
+            scheduledTime: scheduledTimeValue()
+        };
+
+        const data = await api("/notifications", {
+            method: "POST",
+            body: JSON.stringify(body)
+        });
+        $("notificationId").value = data.notificationId;
+        $("listUserId").value = body.userId;
+        showOutput("POST /notifications", data);
+        await refreshMetrics();
+        return data;
+    }
+
+    async function getStatus() {
+        const id = $("notificationId").value;
+        const data = await api(`/notifications/${id}/status`);
+        showOutput(`GET /notifications/${id}/status`, data);
+        await refreshMetrics();
+        return data;
+    }
+
+    async function getUserNotifications() {
+        const userId = $("listUserId").value;
+        const isRead = $("isReadFilter").value;
+        const query = new URLSearchParams({page: "0", size: "20"});
+        if (isRead !== "") {
+            query.set("isRead", isRead);
+        }
+
+        const data = await api(`/users/${encodeURIComponent(userId)}/notifications?${query}`);
+        renderRows(data.content);
+        showOutput(`GET /users/${userId}/notifications`, data);
+        return data;
+    }
+
+    function renderRows(items) {
+        const rows = $("notificationRows");
+        if (!items.length) {
+            rows.innerHTML = '<tr><td colspan="6">조회된 알림이 없습니다.</td></tr>';
+            return;
+        }
+
+        rows.innerHTML = items.map((item) => `
+            <tr data-id="${item.notificationId}">
+                <td>${item.notificationId}</td>
+                <td>${item.eventType}</td>
+                <td><span class="badge ${String(item.status).toLowerCase()}">${item.status}</span></td>
+                <td>${item.isRead ? "읽음" : "안읽음"}</td>
+                <td>${escapeHtml(item.message)}</td>
+                <td>${item.createdAt || ""}</td>
+            </tr>
+        `).join("");
+
+        rows.querySelectorAll("tr[data-id]").forEach((row) => {
+            row.addEventListener("click", () => {
+                $("notificationId").value = row.dataset.id;
+            });
+        });
+    }
+
+    async function markRead() {
+        const userId = $("listUserId").value;
+        const id = $("notificationId").value;
+        const body = {
+            sessionId: $("readSessionId").value,
+            deviceInfo: navigator.userAgent
+        };
+
+        const data = await api(`/users/${encodeURIComponent(userId)}/notifications/${id}/read`, {
+            method: "POST",
+            body: JSON.stringify(body)
+        });
+        showOutput(`POST /users/${userId}/notifications/${id}/read`, data);
+        await getUserNotifications();
+        return data;
+    }
+
+    async function retryFailed() {
+        const id = $("notificationId").value;
+        const data = await api(`/notifications/${id}/retry`, {method: "POST"});
+        showOutput(`POST /notifications/${id}/retry`, data);
+        await refreshMetrics();
+        return data;
+    }
+
+    async function refreshMetrics() {
+        const data = await api("/admin/notifications/metrics");
+        $("metricTotal").textContent = data.totalCount;
+        $("metricSent").textContent = data.sentCount;
+        $("metricFailed").textContent = data.failedCount;
+        $("metricRetry").textContent = data.averageRetryCount;
+        return data;
+    }
+
+    function escapeHtml(value) {
+        return String(value)
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;")
+            .replaceAll("'", "&#039;");
+    }
+
+    function nextEventId(prefix = "event-ui") {
+        eventSequence += 1;
+        $("eventId").value = `${prefix}-${eventSequence}`;
+    }
+
+    function setPayload(payload) {
+        $("payload").value = JSON.stringify(payload, null, 2);
+    }
+
+    function setScheduledOneMinuteLater() {
+        const date = new Date(Date.now() + 60_000);
+        const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+        $("scheduledTime").value = local.toISOString().slice(0, 16);
+    }
+
+    // 버튼 이벤트입니다. 각 버튼은 README에 적힌 API를 직접 호출합니다.
+    $("createBtn").addEventListener("click", () => createNotification().catch((e) => showError("등록 실패", e)));
+    $("duplicateBtn").addEventListener("click", () => createNotification().catch((e) => showError("중복 등록 테스트 실패", e)));
+    $("nextEventBtn").addEventListener("click", () => nextEventId());
+    $("statusBtn").addEventListener("click", () => getStatus().catch((e) => showError("상태 조회 실패", e)));
+    $("listBtn").addEventListener("click", () => getUserNotifications().catch((e) => showError("목록 조회 실패", e)));
+    $("readBtn").addEventListener("click", () => markRead().catch((e) => showError("읽음 처리 실패", e)));
+    $("retryBtn").addEventListener("click", () => retryFailed().catch((e) => showError("수동 재시도 실패", e)));
+    $("metricsBtn").addEventListener("click", () => refreshMetrics().then((data) => showOutput("GET /admin/notifications/metrics", data)).catch((e) => showError("지표 조회 실패", e)));
+
+    $("successScenarioBtn").addEventListener("click", async () => {
+        try {
+            nextEventId("event-success");
+            $("channel").value = "IN_APP";
+            $("eventType").value = "COURSE_APPLIED";
+            $("scheduledTime").value = "";
+            setPayload({courseTitle: "Spring Boot 입문", amount: 15000, title: "성공 테스트"});
+            const created = await createNotification();
+            setTimeout(() => getStatus().catch((e) => showError("자동 상태 조회 실패", e)), 2500);
+            showOutput("성공 알림 생성 완료", created);
+        } catch (error) {
+            showError("성공 시나리오 실패", error);
+        }
+    });
+
+    $("failScenarioBtn").addEventListener("click", async () => {
+        try {
+            nextEventId("event-fail");
+            $("channel").value = "EMAIL";
+            $("eventType").value = "CANCELED";
+            $("scheduledTime").value = "";
+            setPayload({courseTitle: "JPA 기본", forceFail: true});
+            const created = await createNotification();
+            setTimeout(() => getStatus().catch((e) => showError("자동 상태 조회 실패", e)), 2500);
+            showOutput("실패 알림 생성 완료", created);
+        } catch (error) {
+            showError("실패 시나리오 실패", error);
+        }
+    });
+
+    $("scheduledScenarioBtn").addEventListener("click", async () => {
+        try {
+            nextEventId("event-scheduled");
+            $("channel").value = "IN_APP";
+            $("eventType").value = "COURSE_START_D1";
+            setScheduledOneMinuteLater();
+            setPayload({courseTitle: "운영체제"});
+            const created = await createNotification();
+            showOutput("예약 알림 생성 완료", created);
+        } catch (error) {
+            showError("예약 시나리오 실패", error);
+        }
+    });
+
+    $("refreshAllBtn").addEventListener("click", async () => {
+        try {
+            const metrics = await refreshMetrics();
+            await getUserNotifications();
+            showOutput("전체 새로고침 완료", metrics);
+        } catch (error) {
+            showError("전체 새로고침 실패", error);
+        }
+    });
+
+    refreshMetrics().catch(() => {
+        $("output").textContent = "서버 API를 아직 호출할 수 없습니다. Spring Boot 서버가 실행 중인지 확인해 주세요.";
+    });
+</script>
+</body>
+</html>
