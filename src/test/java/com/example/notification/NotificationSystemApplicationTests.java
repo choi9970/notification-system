@@ -4,6 +4,7 @@ import com.example.notification.domain.EventType;
 import com.example.notification.domain.Notification;
 import com.example.notification.domain.NotificationChannel;
 import com.example.notification.domain.NotificationStatus;
+import com.example.notification.domain.ScheduleMode;
 import com.example.notification.dto.CreateNotificationRequest;
 import com.example.notification.dto.CreateNotificationResponse;
 import com.example.notification.dto.MarkReadRequest;
@@ -19,6 +20,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -169,5 +173,28 @@ class NotificationSystemApplicationTests {
 
         assertThat(processedCount).isEqualTo(1);
         assertThat(queryService.getStatus(saved.getId()).status()).isEqualTo(NotificationStatus.SENT);
+    }
+
+    @Test
+    void 두개_채널과_복수_날짜를_선택하면_날짜별_채널별로_알림이_등록된다() {
+        CreateNotificationResponse response = commandService.create(new CreateNotificationRequest(
+                "event-multi-channel-date-1",
+                EventType.COURSE_START_D1,
+                "user-7",
+                null,
+                List.of(NotificationChannel.EMAIL, NotificationChannel.IN_APP),
+                Map.of("courseTitle", "네트워크"),
+                null,
+                ScheduleMode.MULTI_DATE,
+                List.of(LocalDate.now(), LocalDate.now().plusDays(1)),
+                null,
+                LocalTime.of(10, 0),
+                false
+        ));
+
+        assertThat(response.requestedCount()).isEqualTo(4);
+        assertThat(response.createdCount()).isEqualTo(4);
+        assertThat(response.items()).hasSize(4);
+        assertThat(notificationRepository.count()).isEqualTo(4);
     }
 }
