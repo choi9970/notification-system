@@ -894,7 +894,6 @@
             updateScheduleVisibility();
             setPayload({courseTitle: "Spring Boot 입문", amount: 15000, title: "2채널 성공 테스트"});
             const created = await createNotification();
-            setTimeout(() => getStatus().catch((e) => showError("자동 상태 조회 실패", e)), 2500);
             showOutput("2채널 즉시 성공 생성", created);
         } catch (error) {
             showError("2채널 즉시 성공 실패", error);
@@ -957,7 +956,6 @@
             updateScheduleVisibility();
             setPayload({courseTitle: "JPA 기본", forceFail: true});
             const created = await createNotification();
-            setTimeout(() => getStatus().catch((e) => showError("자동 상태 조회 실패", e)), 2500);
             showOutput("실패 알림 생성", created);
         } catch (error) {
             showError("실패 알림 생성 실패", error);
