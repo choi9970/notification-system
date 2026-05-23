@@ -4,6 +4,7 @@ import com.example.notification.domain.Notification;
 import com.example.notification.domain.NotificationStatus;
 import com.example.notification.dto.NotificationMetricsResponse;
 import com.example.notification.dto.NotificationStatusResponse;
+import com.example.notification.dto.NotificationUsersResponse;
 import com.example.notification.dto.UserNotificationItemResponse;
 import com.example.notification.dto.UserNotificationsResponse;
 import com.example.notification.repository.NotificationRepository;
@@ -94,6 +95,14 @@ public class NotificationQueryService {
                 Math.round(failedRate * 10.0) / 10.0,
                 Math.round(notificationRepository.averageRetryCount() * 10.0) / 10.0
         );
+    }
+
+    /**
+     * 알림을 한 번이라도 받은 userId 목록을 조회합니다.
+     */
+    @Transactional(readOnly = true)
+    public NotificationUsersResponse getUsers() {
+        return new NotificationUsersResponse(notificationRepository.findDistinctUserIds());
     }
 
     private UserNotificationItemResponse toUserNotificationItem(Notification notification) {

@@ -121,4 +121,7 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     @Query("select coalesce(avg(n.retryCount), 0) from Notification n")
     double averageRetryCount();
+
+    @Query("select distinct n.userId from Notification n order by n.userId asc")
+    List<String> findDistinctUserIds();
 }
